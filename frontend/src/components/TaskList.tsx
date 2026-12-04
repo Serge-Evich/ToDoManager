@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
-import { useAppStore } from '../store';
+import { useAppStore, type Task } from '../store';
 import { taskAPI } from '../api';
 import TaskModal from './TaskModal';
 import TaskFilters from './TaskFilters';
-import { Task } from '../store';
 
 interface FilterState {
   search: string;

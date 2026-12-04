@@ -111,7 +111,7 @@ async function sendNotifications(userId: string, client: ClientConnection, prism
             type: 'notification',
             id: notifId,
             notification_type: 'overdue',
-            tasks: overdueTasks.map((t) => ({
+            tasks: overdueTasks.map((t: any) => ({
               id: t.id,
               title: t.title,
               due_date: t.dueDate?.toISOString().split('T')[0],
@@ -145,7 +145,7 @@ async function sendNotifications(userId: string, client: ClientConnection, prism
             type: 'notification',
             id: notifId,
             notification_type: 'due_soon',
-            tasks: dueSoonTasks.map((t) => ({
+            tasks: dueSoonTasks.map((t: any) => ({
               id: t.id,
               title: t.title,
               due_date: t.dueDate?.toISOString().split('T')[0],

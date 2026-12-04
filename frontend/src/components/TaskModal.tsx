@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
-import { useAppStore } from '../store';
+import { useAppStore, type Task } from '../store';
 import { taskAPI } from '../api';
-import { Task } from '../store';
 
 interface TaskModalProps {
   listId: string;
