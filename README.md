@@ -24,50 +24,32 @@ cd backend
 npm install
 ```
 
-**Configure OAuth Credentials:**
+**Create `.env` file (not tracked in git):**
 
-Create `.env` file in `backend/`:
+Create `backend/.env` file with the following content:
 ```
 DATABASE_URL="file:./dev.db"
 JWT_SECRET="your-secret-key-change-in-production"
 NODE_ENV="development"
-PORT=3001
+PORT=3003
 
-# Google OAuth
-GOOGLE_CLIENT_ID="your-google-client-id"
-GOOGLE_CLIENT_SECRET="your-google-client-secret"
-GOOGLE_REDIRECT_URI="http://localhost:3000/auth/google/callback"
-
-# GitHub OAuth
-GITHUB_CLIENT_ID="your-github-client-id"
-GITHUB_CLIENT_SECRET="your-github-client-secret"
-GITHUB_REDIRECT_URI="http://localhost:3000/auth/github/callback"
+# Optional: OAuth credentials (not required for Demo Login)
+GOOGLE_CLIENT_ID=""
+GOOGLE_CLIENT_SECRET=""
+GITHUB_CLIENT_ID=""
+GITHUB_CLIENT_SECRET=""
 
 WS_NOTIFICATION_INTERVAL=30000
 ```
 
-**Get OAuth Credentials:**
+**Note:** The `.env` file is **not** included in the repository. You **must create it locally** with the values above. For MVP testing, leave OAuth credentials empty and use the **Demo Login** button in the app instead.
 
-**Google OAuth:**
-1. Go to [Google Cloud Console](https://console.cloud.google.com/)
-2. Create a new project
-3. Enable "Google+ API"
-4. Create OAuth 2.0 credentials (Web application)
-5. Set authorized redirect URIs to `http://localhost:3000/auth/google/callback`
-6. Copy Client ID and Client Secret to `.env`
-
-**GitHub OAuth:**
-1. Go to [GitHub Settings → Developer settings → OAuth Apps](https://github.com/settings/developers)
-2. Create a new OAuth App
-3. Set Authorization callback URL to `http://localhost:3000/auth/github/callback`
-4. Copy Client ID and Client Secret to `.env`
-
-**Initialize Database & Seed:**
+**Initialize Database:**
 
 ```bash
-npm run migrate    # Sync Prisma schema with SQLite
-npm run seed       # Populate sample data
-npm run dev        # Start backend on http://localhost:3001
+npx prisma migrate dev --name init    # Create database tables
+npm run build                         # Compile TypeScript
+node dist/index.js                    # Start backend on http://localhost:3003
 ```
 
 ### Frontend Setup
@@ -77,21 +59,26 @@ cd ../frontend
 npm install
 ```
 
-**Configure API URLs:**
+**Create `.env.local` file (not tracked in git):**
 
-Create `.env.local`:
+Create `frontend/.env.local` file with the following content:
 ```
-VITE_API_URL=http://localhost:3001
-VITE_WS_URL=ws://localhost:3001/ws
+VITE_API_URL=http://localhost:3003
+VITE_WS_URL=ws://localhost:3003/ws
 ```
+
+**Note:** The `.env.local` file is **not** included in the repository. You **must create it locally** with the correct backend port (3003). This file is used by Vite at build/dev time to configure the API endpoints.
 
 **Start Frontend:**
 
 ```bash
-npm run dev  # Start dev server on http://localhost:5173
+npm run dev  # Start dev server (usually on http://localhost:5173)
 ```
 
-Access the app at `http://localhost:3000` (redirects to frontend dev server).
+Then:
+1. Open the URL shown in terminal (usually `http://localhost:5173`)
+2. Click **✨ Demo Login** to authenticate without OAuth credentials
+3. Create lists and tasks
 
 ---
 
@@ -334,9 +321,39 @@ No additional setup needed in components—just use `useAppStore()` to read noti
 
 ---
 
+## Running the Full Application
+
+**Step-by-step:**
+
+1. **Backend:**
+   ```bash
+   cd backend
+   npm install
+   # Create backend/.env (see Backend Setup section)
+   npx prisma migrate dev --name init
+   npm run build
+   node dist/index.js
+   ```
+   Backend will run on `http://localhost:3003`
+
+2. **Frontend (in a new terminal):**
+   ```bash
+   cd frontend
+   npm install
+   # Create frontend/.env.local (see Frontend Setup section)
+   npm run dev
+   ```
+   Frontend will run on a local port (usually `http://localhost:5173`)
+
+3. **Test:**
+   - Open frontend URL in browser
+   - Click **✨ Demo Login**
+   - Create lists and tasks
+   - Check real-time notifications via WebSocket
+
 ## Known Limitations (MVP)
 
-- OAuth flows are mocked (use mock data for testing)
+- OAuth flows are mocked - use **Demo Login** button for testing
 - No real user data persistence across deployments (SQLite local only)
 - WebSocket notifications sent to all connected clients (no per-user filtering on server)
 - No task history or audit log
@@ -372,12 +389,26 @@ npm run migrate
 ```
 
 ### "WebSocket connection failed"
-- Ensure backend is running on port 3001
-- Check `.env.local` in frontend for correct `VITE_WS_URL`
+- Ensure backend is running on port 3003
+- Check `.env.local` in frontend exists and has correct `VITE_WS_URL=ws://localhost:3003/ws`
+- Verify `.env.local` was created before starting dev server (Vite reads it at startup)
 - Verify token is set in localStorage
 
-### "OAuth login not working (MVP)"
-The mock OAuth endpoints accept any `code` and return test user data. For real implementation, exchange `code` with provider's token endpoint.
+### "Demo Login shows 'Authenticating...' forever"
+- Check `.env` file exists in `backend/` directory
+- Verify backend is running: `http://localhost:3003` should respond
+- Check browser DevTools Console for JavaScript errors
+- Hard refresh browser with `Ctrl+Shift+R` to clear cached code
+
+### "Port already in use"
+If port 3003 or 5173 is already in use:
+```bash
+# Kill all Node processes
+taskkill /IM node.exe /F
+
+# Or use a different port by editing the .env file
+PORT=3004  # Change backend port
+```
 
 ---
 
