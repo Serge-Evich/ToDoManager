@@ -17,44 +17,59 @@ router.get('/', authMiddleware, async (req: AuthRequest, res) => {
       return res.status(403).json({ error: 'Forbidden' });
     }
 
-    const filters: any = { listId };
+    // Build WHERE clause with proper AND/OR logic
+    const whereConditions: any[] = [{ listId }, { userId: req.userId }];
 
-    if (status) filters.status = status;
-    if (priority) filters.priority = priority;
-
-    if (search) {
-      filters.OR = [
-        { title: { contains: search as string, mode: 'insensitive' } },
-        { description: { contains: search as string, mode: 'insensitive' } },
-      ];
-    }
+    if (status) whereConditions.push({ status });
+    if (priority) whereConditions.push({ priority });
 
     if (dueDate) {
       const today = new Date();
       today.setHours(0, 0, 0, 0);
 
       if (dueDate === 'overdue') {
-        filters.dueDate = { lt: today };
-        filters.status = { not: 'done' };
+        whereConditions.push({ dueDate: { lt: today } });
+        whereConditions.push({ status: { not: 'done' } });
       } else if (dueDate === 'today') {
         const tomorrow = new Date(today);
         tomorrow.setDate(tomorrow.getDate() + 1);
-        filters.dueDate = { gte: today, lt: tomorrow };
+        whereConditions.push({ dueDate: { gte: today, lt: tomorrow } });
       } else if (dueDate === 'next-7-days') {
         const nextWeek = new Date(today);
         nextWeek.setDate(nextWeek.getDate() + 7);
-        filters.dueDate = { gte: today, lte: nextWeek };
+        whereConditions.push({ dueDate: { gte: today, lte: nextWeek } });
+      }
+    }
+
+    const where: any = whereConditions.length > 1
+      ? { AND: whereConditions }
+      : whereConditions[0];
+
+    // Add search condition if present
+    if (search) {
+      const searchCondition = {
+        OR: [
+          { title: { contains: search as string, mode: 'insensitive' } },
+          { description: { contains: search as string, mode: 'insensitive' } },
+        ],
+      };
+
+      if (where.AND) {
+        where.AND.push(searchCondition);
+      } else {
+        where.AND = [where, searchCondition];
       }
     }
 
     const tasks = await prisma.task.findMany({
-      where: filters,
+      where,
       orderBy: { dueDate: 'asc' },
     });
 
     res.json(tasks);
   } catch (err) {
-    res.status(500).json({ error: 'Failed to fetch tasks' });
+    console.error('Task fetch error:', err);
+    res.status(500).json({ error: 'Failed to fetch tasks', details: (err as any).message });
   }
 });
 

@@ -7,8 +7,8 @@ import { PrismaClient } from '@prisma/client';
 
 dotenv.config();
 
-const app = express();
-const prisma = new PrismaClient();
+export const app = express();
+export const prisma = new PrismaClient();
 const PORT = process.env.PORT || 3001;
 
 // Middleware
@@ -17,7 +17,7 @@ app.use(express.json());
 
 // HTTP server for WebSocket
 const server = createServer(app);
-const wss = new WebSocketServer({ server });
+export const wss = new WebSocketServer({ server });
 
 // Routes
 app.get('/health', (req, res) => {
@@ -43,10 +43,12 @@ app.use((err: any, req: express.Request, res: express.Response, next: express.Ne
   res.status(err.status || 500).json({ error: err.message || 'Internal server error' });
 });
 
-// Start server
-server.listen(PORT, () => {
-  console.log(`✓ Server running on http://localhost:${PORT}`);
-  console.log(`✓ WebSocket available at ws://localhost:${PORT}/ws`);
-});
+// Only start server if not in test environment
+if (process.env.NODE_ENV !== 'test') {
+  server.listen(PORT, () => {
+    console.log(`✓ Server running on http://localhost:${PORT}`);
+    console.log(`✓ WebSocket available at ws://localhost:${PORT}/ws`);
+  });
+}
 
-export { app, prisma, wss };
+export { server };
