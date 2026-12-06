@@ -14,8 +14,8 @@ export default function LoginPage() {
         : import.meta.env.VITE_GITHUB_CLIENT_ID;
     const redirectUri =
       provider === 'google'
-        ? `${window.location.origin}/auth/google/callback`
-        : `${window.location.origin}/auth/github/callback`;
+        ? `${window.location.origin}/?provider=google`
+        : `${window.location.origin}/?provider=github`;
     const scope =
       provider === 'google'
         ? 'openid profile email'
@@ -71,10 +71,11 @@ export default function LoginPage() {
     try {
       // Call backend mock OAuth endpoint
       const res = await authAPI.googleCallback('demo_code');
-      const { token, user } = res.data;
-      setToken(token);
+      const { auth_token, user } = res.data;
+      setToken(auth_token);
       setUser(user);
     } catch (err: any) {
+      console.error('Demo login error:', err);
       setError('Demo login failed: ' + (err.response?.data?.message || err.message));
       setLoading(false);
     }

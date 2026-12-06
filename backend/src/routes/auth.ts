@@ -8,6 +8,7 @@ const router = express.Router();
 // Mock Google OAuth callback
 router.post('/google/callback', async (req, res) => {
   try {
+    console.log('✓ Google callback received:', req.body);
     const { code } = req.body;
     if (!code) return res.status(400).json({ error: 'Missing code' });
 
@@ -49,7 +50,8 @@ router.post('/google/callback', async (req, res) => {
       },
     });
   } catch (err) {
-    res.status(500).json({ error: 'Auth failed' });
+    console.error('Google OAuth error:', err);
+    res.status(500).json({ error: 'Auth failed', details: (err as any).message });
   }
 });
 
