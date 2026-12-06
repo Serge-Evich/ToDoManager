@@ -35,9 +35,6 @@ Thumbs.db
 coverage/
 .nyc_output/
 
-# Prisma
-prisma/migrations/
-
 # Optional npm cache
 .npm
 
