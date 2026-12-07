@@ -14,8 +14,8 @@ export default function LoginPage() {
         : import.meta.env.VITE_GITHUB_CLIENT_ID;
     const redirectUri =
       provider === 'google'
-        ? `${window.location.origin}/?provider=google`
-        : `${window.location.origin}/?provider=github`;
+        ? import.meta.env.VITE_GOOGLE_REDIRECT_URI
+        : import.meta.env.VITE_GITHUB_REDIRECT_URI;
     const scope =
       provider === 'google'
         ? 'openid profile email'
@@ -28,31 +28,24 @@ export default function LoginPage() {
     }
   };
 
-  const handleOAuthCallback = async () => {
+  const handleOAuthCallback = () => {
     const params = new URLSearchParams(window.location.search);
-    const code = params.get('code');
-    const provider = params.get('provider') as 'google' | 'github' | null;
+    const token = params.get('token');
+    const user = params.get('user');
+    const error = params.get('error');
 
-    if (code && provider) {
-      setLoading(true);
-      setError(null);
-
+    // Backend redirected us here after exchanging code for token
+    if (token && user) {
       try {
-        const apiCall =
-          provider === 'google'
-            ? authAPI.googleCallback(code)
-            : authAPI.githubCallback(code);
-
-        const res = await apiCall;
-        const { token, user } = res.data;
-
+        const userData = JSON.parse(user);
         setToken(token);
-        setUser(user);
+        setUser(userData);
         window.history.replaceState({}, document.title, window.location.pathname);
-      } catch (err: any) {
-        setError(err.response?.data?.message || 'Authentication failed');
-        setLoading(false);
+      } catch (err) {
+        setError('Failed to parse user data');
       }
+    } else if (error) {
+      setError(`Authentication failed: ${error}`);
     }
   };
 
@@ -62,6 +55,7 @@ export default function LoginPage() {
 
   const handleLoginClick = (provider: 'google' | 'github') => {
     const url = getOAuthUrl(provider);
+    // Redirect to OAuth provider - browser handles all redirects naturally
     window.location.href = url;
   };
 

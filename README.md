@@ -17,32 +17,64 @@ A full-stack web application MVP for managing personal tasks across multiple pro
 - Node.js 18+ 
 - npm or yarn
 
+### Shared Configuration
+
+**Create `.env` file at project root (not tracked in git):**
+
+Both backend and frontend read from a single `.env` file at the project root:
+
+```
+project-root/
+├── .env              # ← Create here (shared by both)
+├── backend/
+└── frontend/
+```
+
+**`.env` file content:**
+```
+# Shared OAuth Configuration (both frontend and backend use these)
+GOOGLE_CLIENT_ID=""
+GOOGLE_REDIRECT_URI="http://localhost:3000/auth/google/callback"
+GITHUB_CLIENT_ID=""
+GITHUB_REDIRECT_URI="http://localhost:3000/auth/github/callback"
+
+# Backend Secrets (backend only)
+JWT_SECRET="your-secret-key-change-in-production"
+GOOGLE_CLIENT_SECRET=""
+GITHUB_CLIENT_SECRET=""
+
+# Backend Configuration (optional - defaults from config/default.json)
+# PORT=3003
+# DATABASE_URL="file:./dev.db"
+# NODE_ENV="development"
+# WS_NOTIFICATION_INTERVAL=30000
+```
+
+**Configuration Structure:**
+
+- **Backend:** Reads from root `.env` + `src/config/default.json`
+  - Non-secrets: port, intervals, database path (default.json)
+  - Secrets: JWT_SECRET, OAuth secrets (.env)
+  
+- **Frontend:** Reads from root `.env` automatically via Vite
+  - Only reads variables prefixed with `VITE_` or public OAuth config
+
+**For MVP demo testing without real OAuth credentials:**
+- Leave OAuth CLIENT_ID and CLIENT_SECRET fields empty in `.env`
+- Use the **Demo Login** button in the app
+- Backend will use demo user data
+
+**For production with real OAuth:**
+- Register apps at [Google Cloud Console](https://console.cloud.google.com/) and [GitHub Developer Settings](https://github.com/settings/developers)
+- Add your Client ID, Client Secret, and Redirect URI to `.env`
+- Backend and frontend will automatically use real OAuth
+
 ### Backend Setup
 
 ```bash
 cd backend
 npm install
 ```
-
-**Create `.env` file (not tracked in git):**
-
-Create `backend/.env` file with the following content:
-```
-DATABASE_URL="file:./dev.db"
-JWT_SECRET="your-secret-key-change-in-production"
-NODE_ENV="development"
-PORT=3003
-
-# Optional: OAuth credentials (not required for Demo Login)
-GOOGLE_CLIENT_ID=""
-GOOGLE_CLIENT_SECRET=""
-GITHUB_CLIENT_ID=""
-GITHUB_CLIENT_SECRET=""
-
-WS_NOTIFICATION_INTERVAL=30000
-```
-
-**Note:** The `.env` file is **not** included in the repository. You **must create it locally** with the values above. For MVP testing, leave OAuth credentials empty and use the **Demo Login** button in the app instead.
 
 **Initialize Database:**
 
@@ -353,7 +385,7 @@ No additional setup needed in components—just use `useAppStore()` to read noti
 
 ## Known Limitations (MVP)
 
-- OAuth flows are mocked - use **Demo Login** button for testing
+- OAuth flows work with real providers OR demo mode (see Backend Setup for config)
 - No real user data persistence across deployments (SQLite local only)
 - WebSocket notifications sent to all connected clients (no per-user filtering on server)
 - No task history or audit log
@@ -362,11 +394,64 @@ No additional setup needed in components—just use `useAppStore()` to read noti
 
 ---
 
+## OAuth Configuration
+
+### Demo Mode (MVP Testing - Current)
+
+Leave OAuth credentials empty in root `.env`:
+```env
+GOOGLE_CLIENT_ID=""
+GOOGLE_CLIENT_SECRET=""
+GITHUB_CLIENT_ID=""
+GITHUB_CLIENT_SECRET=""
+```
+
+The app will automatically use demo authentication:
+- **Demo Login** button: Uses hardcoded demo user data
+- **Continue with Google** button: Falls back to demo (when credentials empty)
+- **Continue with GitHub** button: Falls back to demo (when credentials empty)
+- Perfect for testing without real OAuth apps
+
+### Real OAuth (Production)
+
+To enable real OAuth with live providers:
+
+1. **Create Google OAuth App:**
+   - Go to [Google Cloud Console](https://console.cloud.google.com/)
+   - Create a new project
+   - Enable Google+ API
+   - Go to **APIs & Services → Credentials**
+   - Click **+ Create Credentials → OAuth 2.0 Client ID → Web application**
+   - Add Authorized Redirect URIs:
+     - `http://localhost:3000/auth/google/callback`
+   - Copy **Client ID** and **Client Secret**
+
+2. **Create GitHub OAuth App:**
+   - Go to [GitHub Developer Settings](https://github.com/settings/developers)
+   - Click **New OAuth App**
+   - Set Authorization callback URL: `http://localhost:3000/auth/github/callback`
+   - Copy **Client ID** and **Client Secret**
+
+3. **Add to root `.env`:**
+   ```env
+   GOOGLE_CLIENT_ID=<your_google_client_id>
+   GOOGLE_CLIENT_SECRET=<your_google_client_secret>
+   GITHUB_CLIENT_ID=<your_github_client_id>
+   GITHUB_CLIENT_SECRET=<your_github_client_secret>
+   ```
+
+4. **Restart backend and frontend:**
+   - Stop both servers
+   - Restart them (they reload `.env`)
+   - OAuth automatically switches to real providers
+
+**Note:** Both frontend and backend read `GOOGLE_CLIENT_ID` and `GITHUB_CLIENT_ID` from the same root `.env` file. They must match the values in your OAuth apps.
+
 ## Production Checklist
 
 Before deploying to production:
 
-- [ ] Replace mock OAuth with real provider flows
+- [ ] Configure real OAuth credentials (see OAuth Configuration section)
 - [ ] Use secure database (PostgreSQL, MySQL)
 - [ ] Set strong `JWT_SECRET`
 - [ ] Configure CORS for frontend domain

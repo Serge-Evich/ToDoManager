@@ -1,6 +1,11 @@
 import { describe, it, expect, beforeAll, afterAll } from '@jest/globals';
 import request from 'supertest';
 import { app, prisma } from '../index';
+import axios from 'axios';
+
+// Mock axios for OAuth calls
+jest.mock('axios');
+const mockedAxios = axios as jest.Mocked<typeof axios>;
 
 describe('Personal To-Do Manager API', () => {
   let userId: string;
@@ -20,10 +25,10 @@ describe('Personal To-Do Manager API', () => {
   });
 
   describe('Authentication', () => {
-    it('should login with Google OAuth mock', async () => {
+    it('should login with Google OAuth demo', async () => {
       const res = await request(app)
         .post('/auth/google/callback')
-        .send({ code: 'test_code' });
+        .send({ code: 'demo_code' });
 
       expect(res.status).toBe(200);
       expect(res.body.auth_token).toBeDefined();
@@ -34,7 +39,7 @@ describe('Personal To-Do Manager API', () => {
       userId = res.body.user.id;
     });
 
-    it('should login with GitHub OAuth mock', async () => {
+    it('should login with GitHub OAuth demo', async () => {
       const res = await request(app)
         .post('/auth/github/callback')
         .send({ code: 'test_code' });
@@ -108,6 +113,11 @@ describe('Personal To-Do Manager API', () => {
       const res = await request(app)
         .post('/auth/google/callback')
         .send({ code: 'test_code_2' });
+
+      if (res.status !== 200 || !res.body.auth_token) {
+        throw new Error(`Failed to create second user: ${JSON.stringify(res.body)}`);
+      }
+
       user2Token = res.body.auth_token;
 
       const list2Res = await request(app)

@@ -1,6 +1,7 @@
 import { WebSocketServer, WebSocket } from 'ws';
 import jwt from 'jsonwebtoken';
 import { PrismaClient } from '@prisma/client';
+import { config } from '../config/config';
 
 interface ClientConnection {
   ws: WebSocket;
@@ -34,7 +35,7 @@ export const setupWebSocket = (wss: WebSocketServer, prisma: PrismaClient) => {
         ws,
         userId,
         preferences: {
-          interval_ms: 30000,
+          interval_ms: config.ws.notificationInterval,
           notification_types: ['overdue', 'due_soon'],
         },
         sentNotifications: new Set(),

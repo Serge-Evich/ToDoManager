@@ -9,11 +9,17 @@ module.exports = {
     '!src/**/*.d.ts',
     '!src/__tests__/**',
   ],
+  globals: {
+    'ts-jest': {
+      isolatedModules: true,
+    },
+  },
   transform: {
     '^.+\\.ts$': ['ts-jest', {
       tsconfig: {
         esModuleInterop: true,
         allowSyntheticDefaultImports: true,
+        types: ['jest', 'node'],
       },
     }],
   },
