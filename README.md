@@ -17,57 +17,57 @@ A full-stack web application MVP for managing personal tasks across multiple pro
 - Node.js 18+ 
 - npm or yarn
 
-### Shared Configuration
+### Environment Configuration
 
-**Create `.env` file at project root (not tracked in git):**
+**Backend Configuration:**
 
-Both backend and frontend read from a single `.env` file at the project root:
+Create `backend/.env` file (not tracked in git):
 
-```
-project-root/
-├── .env              # ← Create here (shared by both)
-├── backend/
-└── frontend/
-```
+```env
+# OAuth Configuration (Real or Demo)
+GOOGLE_CLIENT_ID="your_google_client_id"
+GOOGLE_CLIENT_SECRET="your_google_client_secret"
+GOOGLE_REDIRECT_URI="http://localhost:3003/auth/google/callback"
+GITHUB_CLIENT_ID="your_github_client_id"
+GITHUB_CLIENT_SECRET="your_github_client_secret"
+GITHUB_REDIRECT_URI="http://localhost:3003/auth/github/callback"
 
-**`.env` file content:**
-```
-# Shared OAuth Configuration (both frontend and backend use these)
-GOOGLE_CLIENT_ID=""
-GOOGLE_REDIRECT_URI="http://localhost:3000/auth/google/callback"
-GITHUB_CLIENT_ID=""
-GITHUB_REDIRECT_URI="http://localhost:3000/auth/github/callback"
-
-# Backend Secrets (backend only)
+# Backend Secrets
 JWT_SECRET="your-secret-key-change-in-production"
-GOOGLE_CLIENT_SECRET=""
-GITHUB_CLIENT_SECRET=""
 
-# Backend Configuration (optional - defaults from config/default.json)
-# PORT=3003
-# DATABASE_URL="file:./dev.db"
-# NODE_ENV="development"
-# WS_NOTIFICATION_INTERVAL=30000
+# Backend Configuration
+PORT=3003
+DATABASE_URL="file:./prisma/dev.db"
+NODE_ENV="development"
+WS_NOTIFICATION_INTERVAL=30000
 ```
 
-**Configuration Structure:**
+**Frontend Configuration:**
 
-- **Backend:** Reads from root `.env` + `src/config/default.json`
-  - Non-secrets: port, intervals, database path (default.json)
-  - Secrets: JWT_SECRET, OAuth secrets (.env)
-  
-- **Frontend:** Reads from root `.env` automatically via Vite
-  - Only reads variables prefixed with `VITE_` or public OAuth config
+Create `frontend/.env` file (not tracked in git):
 
-**For MVP demo testing without real OAuth credentials:**
-- Leave OAuth CLIENT_ID and CLIENT_SECRET fields empty in `.env`
-- Use the **Demo Login** button in the app
-- Backend will use demo user data
+```env
+# Frontend API Endpoints
+VITE_API_URL="http://localhost:3003"
+VITE_WS_URL="ws://localhost:3003/ws"
 
-**For production with real OAuth:**
+# OAuth Configuration (Frontend uses same values as backend)
+VITE_GOOGLE_CLIENT_ID="your_google_client_id"
+VITE_GOOGLE_REDIRECT_URI="http://localhost:3003/auth/google/callback"
+VITE_GITHUB_CLIENT_ID="your_github_client_id"
+VITE_GITHUB_REDIRECT_URI="http://localhost:3003/auth/github/callback"
+```
+
+**Demo Mode (MVP Testing):**
+- Leave `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` empty in `backend/.env`
+- Leave `VITE_GOOGLE_CLIENT_ID` and `VITE_GITHUB_CLIENT_ID` empty in `frontend/.env`
+- Use the **✨ Demo Login** button in the app
+- Backend will use demo user data for all OAuth flows
+
+**Real OAuth (Production):**
 - Register apps at [Google Cloud Console](https://console.cloud.google.com/) and [GitHub Developer Settings](https://github.com/settings/developers)
-- Add your Client ID, Client Secret, and Redirect URI to `.env`
-- Backend and frontend will automatically use real OAuth
+- Add credentials to both `backend/.env` and `frontend/.env`
+- Restart both servers for changes to take effect
 
 ### Backend Setup
 
@@ -76,12 +76,18 @@ cd backend
 npm install
 ```
 
+**Create `.env` file (see Environment Configuration section above)**
+
 **Initialize Database:**
 
 ```bash
-npx prisma migrate dev --name init    # Create database tables
-npm run build                         # Compile TypeScript
-node dist/index.js                    # Start backend on http://localhost:3003
+npx prisma migrate dev --name init   # Create database tables
+npm run dev                           # Start backend on http://localhost:3003
+```
+
+**To browse database:**
+```bash
+npx prisma studio   # Opens UI at http://localhost:5555
 ```
 
 ### Frontend Setup
@@ -91,26 +97,19 @@ cd ../frontend
 npm install
 ```
 
-**Create `.env.local` file (not tracked in git):**
-
-Create `frontend/.env.local` file with the following content:
-```
-VITE_API_URL=http://localhost:3003
-VITE_WS_URL=ws://localhost:3003/ws
-```
-
-**Note:** The `.env.local` file is **not** included in the repository. You **must create it locally** with the correct backend port (3003). This file is used by Vite at build/dev time to configure the API endpoints.
+**Create `.env` file (see Environment Configuration section above)**
 
 **Start Frontend:**
 
 ```bash
-npm run dev  # Start dev server (usually on http://localhost:5173)
+npm run dev   # Start dev server on http://localhost:5173
 ```
 
-Then:
-1. Open the URL shown in terminal (usually `http://localhost:5173`)
-2. Click **✨ Demo Login** to authenticate without OAuth credentials
+**Using the App:**
+1. Open `http://localhost:5173` in browser
+2. Click **✨ Demo Login** (for demo mode) or **Continue with Google** (for real OAuth if credentials configured)
 3. Create lists and tasks
+4. Check real-time notifications from WebSocket
 
 ---
 
@@ -216,8 +215,10 @@ Then:
 
 | Endpoint | Method | Auth | Description |
 |----------|--------|------|-------------|
-| `/auth/google/callback` | POST | - | OAuth callback (mock for MVP) |
-| `/auth/github/callback` | POST | - | OAuth callback (mock for MVP) |
+| `/auth/google/callback` | GET | - | OAuth browser redirect callback |
+| `/auth/google/callback` | POST | - | Demo OAuth for testing (returns JSON) |
+| `/auth/github/callback` | GET | - | OAuth browser redirect callback |
+| `/auth/github/callback` | POST | - | Demo OAuth for testing (returns JSON) |
 | `/auth/user` | GET | Required | Get current user profile |
 | `/auth/logout` | POST | Required | Logout user |
 
@@ -355,33 +356,40 @@ No additional setup needed in components—just use `useAppStore()` to read noti
 
 ## Running the Full Application
 
+**Prerequisites:** 
+- Node.js 18+
+- Google OAuth credentials (optional, demo mode works without)
+- GitHub OAuth credentials (optional, demo mode works without)
+
 **Step-by-step:**
 
-1. **Backend:**
+1. **Backend (Terminal 1):**
    ```bash
    cd backend
    npm install
-   # Create backend/.env (see Backend Setup section)
-   npx prisma migrate dev --name init
-   npm run build
-   node dist/index.js
+   npx prisma migrate dev --name init   # Create database
+   npm run dev                           # Start on http://localhost:3003
    ```
-   Backend will run on `http://localhost:3003`
 
-2. **Frontend (in a new terminal):**
+2. **Frontend (Terminal 2):**
    ```bash
    cd frontend
    npm install
-   # Create frontend/.env.local (see Frontend Setup section)
-   npm run dev
+   npm run dev                           # Start on http://localhost:5173
    ```
-   Frontend will run on a local port (usually `http://localhost:5173`)
 
-3. **Test:**
-   - Open frontend URL in browser
-   - Click **✨ Demo Login**
+3. **Access Application:**
+   - Open `http://localhost:5173` in browser
+   - Click **✨ Demo Login** to test without OAuth
+   - Or click **Continue with Google/GitHub** if credentials are configured
    - Create lists and tasks
-   - Check real-time notifications via WebSocket
+   - Check WebSocket notifications
+
+4. **View Database (Optional Terminal 3):**
+   ```bash
+   cd backend
+   npx prisma studio   # Opens UI at http://localhost:5555
+   ```
 
 ## Known Limitations (MVP)
 
@@ -396,9 +404,9 @@ No additional setup needed in components—just use `useAppStore()` to read noti
 
 ## OAuth Configuration
 
-### Demo Mode (MVP Testing - Current)
+### Demo Mode (MVP Testing - Default)
 
-Leave OAuth credentials empty in root `.env`:
+Leave OAuth credentials empty in `backend/.env` and `frontend/.env`:
 ```env
 GOOGLE_CLIENT_ID=""
 GOOGLE_CLIENT_SECRET=""
@@ -411,6 +419,7 @@ The app will automatically use demo authentication:
 - **Continue with Google** button: Falls back to demo (when credentials empty)
 - **Continue with GitHub** button: Falls back to demo (when credentials empty)
 - Perfect for testing without real OAuth apps
+- Multiple users can test by clicking **Continue with Google** repeatedly (shows account selector with `prompt=select_account`)
 
 ### Real OAuth (Production)
 
@@ -423,16 +432,16 @@ To enable real OAuth with live providers:
    - Go to **APIs & Services → Credentials**
    - Click **+ Create Credentials → OAuth 2.0 Client ID → Web application**
    - Add Authorized Redirect URIs:
-     - `http://localhost:3000/auth/google/callback`
+     - `http://localhost:3003/auth/google/callback`
    - Copy **Client ID** and **Client Secret**
 
 2. **Create GitHub OAuth App:**
    - Go to [GitHub Developer Settings](https://github.com/settings/developers)
    - Click **New OAuth App**
-   - Set Authorization callback URL: `http://localhost:3000/auth/github/callback`
+   - Set Authorization callback URL: `http://localhost:3003/auth/github/callback`
    - Copy **Client ID** and **Client Secret**
 
-3. **Add to root `.env`:**
+3. **Add to `backend/.env`:**
    ```env
    GOOGLE_CLIENT_ID=<your_google_client_id>
    GOOGLE_CLIENT_SECRET=<your_google_client_secret>
@@ -440,12 +449,22 @@ To enable real OAuth with live providers:
    GITHUB_CLIENT_SECRET=<your_github_client_secret>
    ```
 
-4. **Restart backend and frontend:**
-   - Stop both servers
+4. **Add to `frontend/.env`:**
+   ```env
+   VITE_GOOGLE_CLIENT_ID=<your_google_client_id>
+   VITE_GITHUB_CLIENT_ID=<your_github_client_id>
+   ```
+
+5. **Restart both servers:**
+   - Stop backend and frontend
    - Restart them (they reload `.env`)
    - OAuth automatically switches to real providers
 
-**Note:** Both frontend and backend read `GOOGLE_CLIENT_ID` and `GITHUB_CLIENT_ID` from the same root `.env` file. They must match the values in your OAuth apps.
+**Note:** 
+- Backend reads `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` from `backend/.env`
+- Frontend reads `VITE_GOOGLE_CLIENT_ID` and `VITE_GITHUB_CLIENT_ID` from `frontend/.env`
+- Both must have matching Client IDs to work correctly
+- Backend handles OAuth token exchange; frontend handles user redirect flow
 
 ## Production Checklist
 
@@ -470,30 +489,50 @@ Before deploying to production:
 ```bash
 cd backend
 npm install
-npm run migrate
+npx prisma generate
+npx prisma migrate dev
 ```
 
 ### "WebSocket connection failed"
-- Ensure backend is running on port 3003
-- Check `.env.local` in frontend exists and has correct `VITE_WS_URL=ws://localhost:3003/ws`
-- Verify `.env.local` was created before starting dev server (Vite reads it at startup)
-- Verify token is set in localStorage
+- Ensure backend is running on port 3003: `http://localhost:3003` should respond
+- Check `frontend/.env` exists with correct `VITE_WS_URL=ws://localhost:3003/ws`
+- Verify `.env` was created before starting dev server (Vite reads it at startup)
+- Verify token is set in localStorage (should appear after login)
+- Check browser DevTools Network tab for WebSocket handshake
 
 ### "Demo Login shows 'Authenticating...' forever"
-- Check `.env` file exists in `backend/` directory
+- Check both `.env` files exist:
+  - `backend/.env` (with OAuth config)
+  - `frontend/.env` (with API URLs)
 - Verify backend is running: `http://localhost:3003` should respond
-- Check browser DevTools Console for JavaScript errors
+- Check browser DevTools Console for errors
 - Hard refresh browser with `Ctrl+Shift+R` to clear cached code
+- Clear localStorage and login again
 
-### "Port already in use"
-If port 3003 or 5173 is already in use:
+### "OAuth says 'Token from Google is invalid' or similar"
+- Check that `backend/.env` has non-empty `GOOGLE_CLIENT_SECRET` and `GITHUB_CLIENT_SECRET`
+- Verify credentials match your OAuth app settings
+- Backend must be restarted for `.env` changes to take effect
+
+### "Port already in use (3003 or 5173)"
 ```bash
-# Kill all Node processes
-taskkill /IM node.exe /F
+# Find and kill process using port
+netstat -ano | findstr :3003              # Find PID on port 3003
+taskkill /PID <pid_number> /F             # Kill specific process
 
-# Or use a different port by editing the .env file
-PORT=3004  # Change backend port
+# Or change port in backend/.env
+PORT=3004
 ```
+
+### "Database error: Unable to open database file"
+- Check that `backend/prisma/dev.db` exists
+- If missing, run: `npx prisma migrate dev --name init`
+- Ensure you have write permissions in `backend/prisma/` directory
+
+### "Frontend not connecting to backend"
+- Verify `frontend/.env` has `VITE_API_URL=http://localhost:3003`
+- Verify backend is running on port 3003
+- Check CORS is not blocking requests (Express has CORS enabled by default)
 
 ---
 
@@ -503,5 +542,5 @@ MIT
 
 ---
 
-**Last Updated:** 2026-12-04  
-**Version:** 1.0.0 MVP
+**Last Updated:** 2026-12-08  
+**Version:** 1.0.0 MVP (OAuth Implemented)
