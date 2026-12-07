@@ -64,8 +64,8 @@ export default function MainPage() {
     } catch (err) {
       console.error('Logout error:', err);
     }
-    setToken(null);
     setUser(null);
+    setToken(null);
   };
 
   const selectedList = lists.find((l) => l.id === selectedListId);

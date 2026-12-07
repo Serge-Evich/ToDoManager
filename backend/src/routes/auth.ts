@@ -45,6 +45,8 @@ router.get('/google/callback', async (req: Request, res: Response) => {
     };
 
     console.log('✓ Google OAuth verified for:', googleUser.email);
+    console.log('  Name from JWT:', googleUser.name);
+    console.log('  Picture from JWT:', googleUser.picture);
 
     let user = await prisma.user.findUnique({
       where: { providerUserId: googleUser.id },
@@ -253,6 +255,19 @@ async function handleDemoGithubAuth(code: string, res: Response) {
 // Logout
 router.post('/logout', authMiddleware, (req: Request, res: Response) => {
   res.json({ success: true });
+});
+
+// Demo OAuth endpoints for testing (POST, return JSON)
+router.post('/google/callback', async (req: Request, res: Response) => {
+  const { code } = req.body;
+  if (!code) return res.status(400).json({ error: 'Missing code' });
+  return handleDemoGoogleAuth(res);
+});
+
+router.post('/github/callback', async (req: Request, res: Response) => {
+  const { code } = req.body;
+  if (!code) return res.status(400).json({ error: 'Missing code' });
+  return handleDemoGithubAuth(code, res);
 });
 
 // Get current user

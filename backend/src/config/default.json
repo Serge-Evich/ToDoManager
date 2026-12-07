@@ -1,0 +1,10 @@
+{
+  "port": 3003,
+  "nodeEnv": "development",
+  "database": {
+    "url": "file:./dev.db"
+  },
+  "ws": {
+    "notificationInterval": 30000
+  }
+}
